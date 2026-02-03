@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pago Exitoso | RIDER TV</title>
+    <style>
+        body { background: #020205; color: white; font-family: sans-serif; text-align: center; padding: 50px 20px; }
+        .card { background: #111; border: 1px solid #00f2ff; padding: 30px; border-radius: 15px; max-width: 400px; margin: auto; }
+        .codigo { font-size: 24px; color: #00f2ff; font-family: monospace; border: 2px dashed #00f2ff; padding: 15px; margin: 20px 0; background: #000; }
+        .btn { background: #ff003c; color: white; padding: 15px 25px; border-radius: 25px; text-decoration: none; font-weight: bold; display: inline-block; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2 style="color: #00f2ff;">¡PAGO CONFIRMADO!</h2>
+        <p>Aquí tienes tu código de acceso para 30 días:</p>
+        
+        <div id="display-codigo" class="codigo">GENERANDO...</div>
+        
+        <p style="font-size: 12px; color: #888;">Cópialo y pégalo en la sección "Activar Premium" de la App.</p>
+        <br>
+        <a href="index.html" class="btn">VOLVER A RIDER TV</a>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script>
+        // USA TUS MISMAS CREDENCIALES DE FIREBASE AQUÍ
+        const firebaseConfig = {
+          apiKey: "AIzaSyAl3tCzHwXGQjE-55fTP5ew2PsV73UrfNE",
+          authDomain: "ridertv-12a85.firebaseapp.com",
+          projectId: "ridertv-12a85",
+          storageBucket: "ridertv-12a85.firebasestorage.app",
+          messagingSenderId: "124153665425",
+          appId: "1:124153665425:web:67b6705c9ea62fbb44ec30"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Función para generar un código al azar
+        function generarID() {
+            return "RIDER-" + Math.random().toString(36).substr(2, 6).toUpperCase();
+        }
+
+        const nuevoCodigo = generarID();
+
+        // Guardar el código en la base de datos automáticamente
+        db.collection("codigos_activacion").doc(nuevoCodigo).set({
+            usado: false,
+            fecha_creacion: firebase.firestore.FieldValue.serverTimestamp(),
+            valor: 25
+        }).then(() => {
+            document.getElementById('display-codigo').innerText = nuevoCodigo;
+        }).catch(err => {
+            document.getElementById('display-codigo').innerText = "ERROR AL GENERAR. CONTACTA SOPORTE.";
+        });
+    </script>
+</body>
+</html>

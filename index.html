@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RIDER TV | Premium Streaming</title>
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --cyan: #00f2ff; --red: #ff003c; --bg: #020205; }
+        body { 
+            background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0;
+            background-image: radial-gradient(circle at 50% -20%, #1a1a2e, var(--bg));
+            overflow-x: hidden;
+        }
+        
+        /* BIENVENIDA / LOGIN */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: var(--bg); z-index: 9999; display: flex; 
+            align-items: center; justify-content: center; flex-direction: column;
+            background-image: radial-gradient(circle at 50% 50%, #1a1a2e, #020205);
+            transition: opacity 0.5s ease;
+        }
+        .login-card { text-align: center; padding: 20px; width: 85%; max-width: 400px; }
+        .btn-login-free { width: 100%; padding: 15px; background: rgba(255,255,255,0.05); border: 1px solid #444; color: white; border-radius: 30px; font-weight: bold; margin-bottom: 15px; cursor: pointer; transition: 0.3s; }
+        .btn-login-free:hover { background: rgba(255,255,255,0.1); border-color: var(--cyan); }
+        .btn-login-pro { width: 100%; padding: 15px; background: var(--red); border: none; color: white; border-radius: 30px; font-weight: bold; cursor: pointer; box-shadow: 0 0 20px rgba(255,0,60,0.4); transition: 0.3s; }
+        .btn-login-pro:hover { transform: scale(1.03); box-shadow: 0 0 30px rgba(255,0,60,0.6); }
+
+        /* NAVBAR */
+        .navbar { 
+            position: fixed; top: 0; width: 100%; z-index: 1000; padding: 10px 4%; 
+            background: rgba(0,0,0,0.9); backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: space-between; box-sizing: border-box;
+            border-bottom: 1px solid rgba(0, 242, 255, 0.2); height: 70px;
+        }
+        .logo-text { color: var(--cyan); font-size: 20px; font-weight: 900; text-shadow: 0 0 10px var(--cyan); letter-spacing: 2px; flex-shrink: 0; }
+        .nav-right { display: flex; align-items: center; gap: 15px; flex-grow: 1; justify-content: flex-end; margin-left: 20px; }
+        .search-box { flex-grow: 1; max-width: 400px; }
+        .search-box input { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid #444; color: white; padding: 10px 15px; border-radius: 20px; outline: none; font-size: 14px; transition: 0.3s; }
+        .search-box input:focus { border-color: var(--cyan); box-shadow: 0 0 8px rgba(0, 242, 255, 0.5); }
+        .btn-premium { background: linear-gradient(45deg, var(--red), #ff4d4d); color: white; padding: 10px 20px; border-radius: 25px; font-size: 11px; font-weight: 800; cursor: pointer; border: none; text-transform: uppercase; box-shadow: 0 0 15px rgba(255, 0, 60, 0.5); transition: 0.3s; }
+        .btn-premium:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(255, 0, 60, 0.8); }
+
+        /* FILAS Y CARDS */
+        .content { padding: 100px 0 50px; }
+        .row { margin: 25px 4%; }
+        .row-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .row-title { font-size: 17px; font-weight: bold; color: var(--cyan); border-left: 3px solid var(--red); padding-left: 10px; text-transform: uppercase; }
+        .row-mexico { border-left-color: #00ff40 !important; color: #00ff40 !important; }
+        .view-all { color: var(--red); font-size: 12px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .view-all:hover { color: var(--cyan); text-decoration: underline; }
+        .posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+        .card { background: #0a0a0a; border-radius: 8px; overflow: hidden; position: relative; cursor: pointer; transition: transform 0.3s, border-color 0.3s; border: 1px solid #222; height: 90px; }
+        .card:hover { transform: scale(1.05); border-color: var(--cyan); z-index: 5; }
+        .card img { width: 100%; height: 100%; object-fit: contain; padding: 8px; box-sizing: border-box; }
+        .card-name { position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.85); font-size: 10px; text-align: center; padding: 5px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fa-lock { text-shadow: 0 0 10px var(--cyan); } /* Sombra al candado */
+
+        /* REPRODUCTOR DE VIDEO (MODIFICACIONES) */
+        #player-modal { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 5000; 
+            display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease-out; 
+        }
+        #player-modal.active { opacity: 1; pointer-events: auto; } /* Clase para mostrar */
+
+        .close-player { 
+            position: absolute; top: 20px; right: 20px; font-size: 35px; color: var(--cyan); cursor: pointer; z-index: 5100;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.7); transition: transform 0.3s, color 0.3s;
+        }
+        .close-player:hover { transform: scale(1.1); color: #fff; }
+
+        /* Estilos de Video.js para un look más moderno */
+        .video-js {
+            font-size: 1rem; /* Base para tamaños de elementos */
+            background-color: #000; /* Fondo oscuro */
+            border-radius: 8px; /* Bordes redondeados */
+            overflow: hidden; /* Asegura que el borde redondeado se aplique bien */
+        }
+
+        /* Controles de video */
+        .vjs-control-bar {
+            background-color: rgba(0, 0, 0, 0.7); /* Controles semi-transparentes */
+            height: 3em; /* Altura de la barra de control */
+            opacity: 1; /* Siempre visible, o 0 para ocultar automáticamente */
+            transition: opacity 0.3s ease;
+        }
+        .vjs-has-started .vjs-control-bar { opacity: 0; pointer-events: none; } /* Oculta si el video está pausado */
+        .vjs-user-inactive.vjs-has-started .vjs-control-bar { opacity: 0; pointer-events: none; }
+        .vjs-user-active.vjs-has-started .vjs-control-bar { opacity: 1; pointer-events: auto; }
+
+
+        .vjs-big-play-button { /* Botón de play grande */
+            font-size: 3em;
+            line-height: 1.6em !important;
+            height: 1.6em !important;
+            width: 1.6em !important;
+            border-radius: 50%; /* Circular */
+            background-color: rgba(255, 0, 60, 0.7) !important; /* Rojo semi-transparente */
+            border: none;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%); /* Centrado perfecto */
+            transition: background-color 0.3s ease, transform 0.3s ease;
+        }
+        .vjs-big-play-button:hover {
+            background-color: rgba(255, 0, 60, 0.9) !important;
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+
+        .vjs-slider { /* Barra de progreso */
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+        .vjs-play-progress { /* Progreso de reproducción */
+            background-color: var(--cyan);
+            border-radius: 2px;
+        }
+        .vjs-volume-level { /* Nivel de volumen */
+            background-color: var(--cyan);
+            border-radius: 2px;
+        }
+        .vjs-current-time, .vjs-duration { color: #ccc; } /* Tiempo actual y duración */
+        .vjs-menu-button-popup .vjs-menu-item { color: #eee; } /* Menú de calidad */
+        .vjs-menu-button-popup .vjs-menu-item:hover { background-color: rgba(0, 242, 255, 0.2); }
+
+        /* MODALES */
+        #modal-codigo { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 4000; display: none; align-items: center; justify-content: center; transition: opacity 0.3s ease; }
+        .modal-content { background: #111; padding: 30px; border-radius: 15px; border: 1px solid var(--cyan); text-align: center; width: 85%; max-width: 320px; box-shadow: 0 0 30px rgba(0, 242, 255, 0.3); }
+        
+        #category-view { display: none; padding: 110px 4%; }
+        .back-btn { color: var(--cyan); cursor: pointer; margin-bottom: 20px; font-weight: bold; transition: 0.3s; display: inline-block; }
+        .back-btn:hover { color: #fff; transform: translateX(-5px); }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-card">
+        <h1 class="logo-text" style="font-size:45px; margin-bottom:5px;">RIDER TV</h1>
+        <p style="color:var(--cyan); font-size:12px; letter-spacing:4px; margin-bottom:40px; font-weight:bold;">PREMIUM EXPERIENCE</p>
+        <button class="btn-login-free" onclick="entrarInvitado()">ENTRAR COMO INVITADO</button>
+        <div style="margin:20px 0; color:#444; font-size:11px; font-weight:bold;">O SI YA TIENES UN CÓDIGO</div>
+        <button class="btn-login-pro" onclick="mostrarInputCodigo()">ACCESO PREMIUM</button>
+    </div>
+</div>
+
+<nav class="navbar">
+    <div class="logo-text" onclick="showMain()" style="cursor:pointer;">RIDER TV</div>
+    <div class="nav-right">
+        <div class="search-box"><input type="text" id="q" placeholder="Buscar canal..." onkeyup="buscar()"></div>
+        <button id="pro-btn" class="btn-premium" onclick="abrirModal()">Activar Premium</button>
+    </div>
+</nav>
+
+<div id="main-view" class="content">
+    <div id="loader" style="text-align:center; color:var(--cyan); margin-top:50px;"><i class="fas fa-circle-notch fa-spin"></i> Cargando categorías...</div>
+</div>
+
+<div id="category-view">
+    <div class="back-btn" onclick="showMain()"><i class="fas fa-arrow-left"></i> VOLVER AL INICIO</div>
+    <h2 id="cat-title" style="color:var(--cyan); text-transform: uppercase;"></h2>
+    <div id="cat-grid" class="posters"></div>
+</div>
+
+<div id="modal-codigo">
+    <div class="modal-content">
+        <h3 style="color:var(--cyan)">ACTIVAR PREMIUM</h3>
+        <p style="font-size: 13px; color: #aaa;">Acceso ilimitado por 30 días</p>
+        <input type="text" id="input-codigo" placeholder="RIDER-XXXXXX" style="width:100%; padding:12px; background:#000; border:1px solid #444; color:white; margin-bottom:15px; text-align:center; font-family: monospace; font-size: 18px; text-transform: uppercase;">
+        <button onclick="validarCodigo()" style="width:100%; padding:12px; background:var(--cyan); border:none; font-weight:bold; cursor:pointer; border-radius:5px; color: black;">ACTIVAR AHORA</button>
+        <p onclick="cerrarModal()" style="color:#666; font-size:12px; margin-top:15px; cursor:pointer;">Cerrar</p>
+    </div>
+</div>
+
+<div id="player-modal">
+    <i class="fas fa-times close-player" onclick="cerrar()"></i>
+    <video id="video" class="video-js vjs-big-play-centered" controls preload="auto" style="width:100%; height:100%;"></video>
+</div>
+
+<script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAl3tCzHwXGQjE-55fTP5ew2PsV73UrfNE",
+      authDomain: "ridertv-12a85.firebaseapp.com",
+      projectId: "ridertv-12a85",
+      storageBucket: "ridertv-12a85.firebasestorage.app",
+      messagingSenderId: "124153665425",
+      appId: "1:124153665425:web:67b6705c9ea62fbb44ec30"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const v = videojs('video');
+    let dbLocal = {};
+    let esPremium = localStorage.getItem("rider_pro") === "true";
+
+    window.onload = function() {
+        const session = localStorage.getItem("rider_session");
+        const expira = localStorage.getItem("rider_pro_expira");
+        const ahora = new Date().getTime();
+
+        if (expira && ahora > expira) {
+            localStorage.removeItem("rider_pro");
+            localStorage.removeItem("rider_pro_expira");
+            esPremium = false;
+            alert("Tu suscripción Premium ha vencido.");
+            location.reload();
+        }
+        if(session === "active") document.getElementById('login-screen').style.display = 'none';
+    }
+
+    function entrarInvitado() {
+        localStorage.setItem("rider_session", "active");
+        const loginScreen = document.getElementById('login-screen');
+        loginScreen.style.opacity = "0";
+        setTimeout(() => { loginScreen.style.display = 'none'; }, 500);
+    }
+
+    function mostrarInputCodigo() { entrarInvitado(); setTimeout(() => { abrirModal(); }, 600); }
+
+    if(esPremium) document.getElementById('pro-btn').style.display = 'none';
+
+    db.collection("canales").get().then(snap => {
+        document.getElementById('loader').style.display = 'none';
+        snap.forEach(doc => {
+            const d = doc.data();
+            if(!dbLocal[d.categoria]) dbLocal[d.categoria] = [];
+            dbLocal[d.categoria].push(d);
+        });
+        renderHome();
+    });
+
+    function renderHome() {
+        const container = document.getElementById('main-view');
+        container.innerHTML = "";
+        const categories = Object.keys(dbLocal);
+
+        const getPriority = (name) => {
+            const n = name.toUpperCase();
+            if (n.includes("MEXICO") || n.includes("MÉXICO")) return 0;
+            if (n.includes("24/7") || n.includes("SERIES") || n.includes("PELICULAS")) return 1; // Subí 24/7 un poco
+            if (n.includes("OTRAS") || n.includes("VARIOS")) return 2; // Para otras categorías intermedias
+            if (n.includes("USA") || n.includes("EEUU") || n.includes("ESTADOS UNIDOS")) return 3;
+            if (n.includes("DEPORTES") || n.includes("SPORTS") || n.includes("FUTBOL")) return 4;
+            return 99; // Cualquier otra categoría va al final por defecto
+        };
+
+        const sortedCategories = categories.sort((a, b) => {
+            const pA = getPriority(a); const pB = getPriority(b);
+            if (pA !== pB) return pA - pB;
+            return a.localeCompare(b);
+        });
+
+        sortedCategories.forEach(cat => {
+            const section = document.createElement('div');
+            section.className = 'row';
+            const esMex = cat.toUpperCase().includes("MEXICO") || cat.toUpperCase().includes("MÉXICO");
+            section.innerHTML = `
+                <div class="row-header">
+                    <div class="row-title ${esMex ? 'row-mexico' : ''}">${cat}</div>
+                    <div class="view-all" onclick="expandCategory('${cat}')">Ver todo</div>
+                </div>
+                <div class="posters"></div>
+            `;
+            const grid = section.querySelector('.posters');
+            dbLocal[cat].slice(0, 5).forEach((c, idx) => grid.appendChild(crearCard(c, idx)));
+            container.appendChild(section);
+        });
+    }
+
+    function crearCard(c, idx) {
+        const div = document.createElement('div');
+        div.className = 'card';
+        const bloqueado = !esPremium && idx >= 15;
+        div.innerHTML = `
+            <img src="${c.imagen}" style="${bloqueado ? 'filter:blur(10px) opacity:0.3;' : ''}" onerror="this.src='https://via.placeholder.com/160x90/111/00f2ff?text=RIDER+TV'">
+            ${bloqueado ? '<div style="position:absolute; top:30%; left:40%; color:var(--cyan); font-size:22px;"><i class="fas fa-lock"></i></div>' : ''}
+            <div class="card-name">${c.nombre}</div>
+        `;
+        div.onclick = () => {
+            if (bloqueado) {
+                if(confirm("🔒 Contenido Premium. Desbloquea 30 días por solo $25 MXN.")) {
+                    window.location.href = "https://mpago.la/tu-link"; // CAMBIA POR TU LINK DE MERCADO PAGO
+                }
+            } else {
+                const playerModal = document.getElementById('player-modal');
+                playerModal.classList.add('active'); // Activa la animación del modal
+                v.src({ src: c.url, type: 'application/x-mpegURL' });
+                v.play();
+            }
+        };
+        return div;
+    }
+
+    async function validarCodigo() {
+        const cod = document.getElementById('input-codigo').value.trim().toUpperCase();
+        if(!cod) return;
+        const docRef = db.collection("codigos_activacion").doc(cod);
+        const doc = await docRef.get();
+        if (doc.exists && !doc.data().usado) {
+            const expiracion = new Date().getTime() + (30 * 24 * 60 * 60 * 1000);
+            await docRef.update({ usado: true, fecha_uso: firebase.firestore.FieldValue.serverTimestamp() });
+            localStorage.setItem("rider_pro", "true");
+            localStorage.setItem("rider_pro_expira", expiracion);
+            alert("¡PREMIUM ACTIVADO!");
+            location.reload();
+        } else { alert("Código inválido."); }
+    }
+
+    function expandCategory(cat) {
+        document.getElementById('main-view').style.display = 'none';
+        document.getElementById('category-view').style.display = 'block';
+        document.getElementById('cat-title').innerText = cat;
+        const grid = document.getElementById('cat-grid');
+        grid.innerHTML = "";
+        dbLocal[cat].forEach((c, idx) => grid.appendChild(crearCard(c, idx)));
+        window.scrollTo(0,0);
+    }
+    function buscar() {
+        const q = document.getElementById('q').value.toLowerCase();
+        if(q.length > 2) {
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('category-view').style.display = 'block';
+            document.getElementById('cat-title').innerText = "Resultados";
+            const grid = document.getElementById('cat-grid');
+            grid.innerHTML = "";
+            for(let cat in dbLocal) {
+                dbLocal[cat].filter(c => c.nombre.toLowerCase().includes(q)).forEach((c, idx) => grid.appendChild(crearCard(c, idx)));
+            }
+        } else if (q.length === 0) showMain();
+    }
+    function showMain() { document.getElementById('main-view').style.display = 'block'; document.getElementById('category-view').style.display = 'none'; }
+    function abrirModal() { document.getElementById('modal-codigo').style.display = 'flex'; }
+    function cerrarModal() { document.getElementById('modal-codigo').style.display = 'none'; }
+    function cerrar() { 
+        v.pause(); 
+        const playerModal = document.getElementById('player-modal');
+        playerModal.classList.remove('active'); // Desactiva la animación
+        setTimeout(() => { playerModal.style.display = 'flex'; }, 400); // Oculta después de la transición
+    }
+</script>
+</body>
+</html>
